@@ -1,0 +1,38 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: payroll-system
+
+  datasource:
+    url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/${DB_NAME:payroll_db}?createDatabaseIfNotExist=true&useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true
+    username: ${DB_USERNAME:root}
+    password: ${DB_PASSWORD:root}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+
+  jpa:
+    hibernate:
+      # update is convenient for dev; switch to validate/none and use migrations (e.g. Flyway) in production
+      ddl-auto: update
+    show-sql: false
+    properties:
+      hibernate:
+        format_sql: true
+        dialect: org.hibernate.dialect.MySQLDialect
+    open-in-view: false
+
+  jackson:
+    serialization:
+      write-dates-as-timestamps: false
+
+app:
+  jwt:
+    # IMPORTANT: override via env var in any real deployment. This default is for local dev only.
+    secret: ${JWT_SECRET:QY/Obs41XPjymsHoj3rwwbCVABVhCx06NkK+8oCVK20qtqirvX1Cvb1ObXe4GSs3GZ1mXQw15jPljT5SGw3ElQ==}
+    expiration-ms: ${JWT_EXPIRATION_MS:86400000} # 24 hours
+
+logging:
+  level:
+    org.springframework.security: INFO
+    com.empmanagement.payroll: DEBUG

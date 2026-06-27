@@ -1,0 +1,54 @@
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: payroll-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: payroll_db
+    # Not exposed to the host on purpose -- only the backend container needs to reach
+    # MySQL, and it does so over the internal Docker network regardless of this setting.
+    # Exposing 3306 here commonly conflicts with a MySQL Server already installed and
+    # running natively on Windows/Mac on the same port. Uncomment only if you specifically
+    # want to connect a local tool like MySQL Workbench directly to this container.
+    # ports:
+    #   - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-proot"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build:
+      context: ./backend
+    container_name: payroll-backend
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_NAME: payroll_db
+      DB_USERNAME: root
+      DB_PASSWORD: root
+      # Override this with a strong, unique secret in any real deployment
+      JWT_SECRET: ${JWT_SECRET:-QY/Obs41XPjymsHoj3rwwbCVABVhCx06NkK+8oCVK20qtqirvX1Cvb1ObXe4GSs3GZ1mXQw15jPljT5SGw3ElQ==}
+    ports:
+      - "8080:8080"
+
+  frontend:
+    build:
+      context: ./frontend
+    container_name: payroll-frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "3000:80"
+
+volumes:
+  mysql_data:
